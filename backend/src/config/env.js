@@ -1,3 +1,5 @@
+import 'dotenv/config';
+
 const DEFAULT_PORT = 3000;
 
 function parsePort(value) {
@@ -13,4 +15,5 @@ function parsePort(value) {
 export const config = Object.freeze({
   env: process.env.NODE_ENV || 'development',
   port: parsePort(process.env.PORT),
+  databaseUrl: process.env.DATABASE_URL || '',
 });

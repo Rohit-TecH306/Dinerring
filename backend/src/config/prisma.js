@@ -4,7 +4,7 @@ import { config } from './env.js';
 
 let prisma;
 
-function getPrismaClient() {
+export function getPrismaClient() {
   if (!prisma) {
     if (!config.databaseUrl) {
       throw new Error('DATABASE_URL is not configured.');

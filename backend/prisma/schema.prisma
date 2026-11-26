@@ -24,31 +24,95 @@ enum BranchStatus {
   INACTIVE
 }
 
+enum UserStatus {
+  ACTIVE
+  DISABLED
+}
+
+enum StaffRole {
+  PLATFORM_ADMIN
+  RESTAURANT_MANAGER
+  KITCHEN_STAFF
+  SERVICE_STAFF
+}
+
 model Restaurant {
-  id        String           @id @default(uuid()) @db.Uuid
-  name      String           @db.VarChar(200)
-  status    RestaurantStatus @default(PENDING)
-  createdAt DateTime         @default(now()) @map("created_at")
-  updatedAt DateTime         @updatedAt @map("updated_at")
-  branches  Branch[]
+  id               String            @id @default(uuid()) @db.Uuid
+  name             String            @db.VarChar(200)
+  status           RestaurantStatus  @default(PENDING)
+  createdAt        DateTime          @default(now()) @map("created_at")
+  updatedAt        DateTime          @updatedAt @map("updated_at")
+  branches         Branch[]
+  staffAssignments StaffAssignment[]
 
   @@map("restaurants")
 }
 
 model Branch {
-  id             String       @id @default(uuid()) @db.Uuid
-  restaurantId   String       @map("restaurant_id") @db.Uuid
-  name           String       @db.VarChar(200)
-  timezone       String       @db.VarChar(64)
-  address        String?      @db.Text
-  status         BranchStatus @default(ACTIVE)
-  orderingPaused Boolean      @default(false) @map("ordering_paused")
-  createdAt      DateTime     @default(now()) @map("created_at")
-  updatedAt      DateTime     @updatedAt @map("updated_at")
+  id               String            @id @default(uuid()) @db.Uuid
+  restaurantId     String            @map("restaurant_id") @db.Uuid
+  name             String            @db.VarChar(200)
+  timezone         String            @db.VarChar(64)
+  address          String?           @db.Text
+  status           BranchStatus      @default(ACTIVE)
+  orderingPaused   Boolean           @default(false) @map("ordering_paused")
+  createdAt        DateTime          @default(now()) @map("created_at")
+  updatedAt        DateTime          @updatedAt @map("updated_at")
 
-  restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  restaurant       Restaurant        @relation(fields: [restaurantId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  staffAssignments StaffAssignment[]
 
   @@unique([restaurantId, name])
   @@index([restaurantId])
   @@map("branches")
+}
+
+model User {
+  id            String              @id @default(uuid()) @db.Uuid
+  name          String              @db.VarChar(200)
+  email         String              @unique @db.VarChar(320)
+  passwordHash  String              @map("password_hash") @db.Text
+  status        UserStatus          @default(ACTIVE)
+  createdAt     DateTime            @default(now()) @map("created_at")
+  updatedAt     DateTime            @updatedAt @map("updated_at")
+
+  assignments   StaffAssignment[]
+  refreshTokens StaffRefreshToken[]
+
+  @@map("users")
+}
+
+model StaffAssignment {
+  id           String      @id @default(uuid()) @db.Uuid
+  userId       String      @map("user_id") @db.Uuid
+  restaurantId String?     @map("restaurant_id") @db.Uuid
+  branchId     String?     @map("branch_id") @db.Uuid
+  role         StaffRole
+  createdAt    DateTime    @default(now()) @map("created_at")
+  updatedAt    DateTime    @updatedAt @map("updated_at")
+
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  restaurant Restaurant? @relation(fields: [restaurantId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  branch     Branch?     @relation(fields: [branchId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([userId])
+  @@index([restaurantId, branchId])
+  @@map("staff_assignments")
+}
+
+model StaffRefreshToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash") @db.VarChar(64)
+  familyId  String    @map("family_id") @db.Uuid
+  expiresAt DateTime  @map("expires_at")
+  usedAt    DateTime? @map("used_at")
+  revokedAt DateTime? @map("revoked_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([userId])
+  @@index([familyId])
+  @@map("staff_refresh_tokens")
 }

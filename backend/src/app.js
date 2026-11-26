@@ -1,4 +1,9 @@
 import express from 'express';
+import helmet from 'helmet';
+import cors from 'cors';
+import cookieParser from 'cookie-parser';
+import rateLimit from 'express-rate-limit';
+import { config } from './config/env.js';
 import {
   errorHandler,
   malformedJsonHandler,
@@ -8,8 +13,39 @@ import { checkDatabase } from './config/prisma.js';
 
 const app = express();
 
-// Parse incoming JSON request bodies (up to 100kb)
+// Security headers
+app.use(helmet());
+
+// Strict CORS policy for the configured frontend origin
+app.use(
+  cors({
+    origin: config.corsOrigin,
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
+  })
+);
+
+// Global rate limiter across API routes
+const globalLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 100,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: {
+    success: false,
+    error: {
+      code: 'RATE_LIMITED',
+      message: 'Too many requests. Please try again later.',
+    },
+  },
+});
+
+app.use(globalLimiter);
+
+// Parse incoming JSON request bodies (up to 100kb) and cookies
 app.use(express.json({ limit: '100kb' }));
+app.use(cookieParser());
 
 // Health-check endpoint
 app.get('/health', function (request, response) {

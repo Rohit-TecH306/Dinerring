@@ -12,8 +12,13 @@ function parsePort(value) {
   return DEFAULT_PORT;
 }
 
+const env = process.env.NODE_ENV || 'development';
+
 export const config = Object.freeze({
-  env: process.env.NODE_ENV || 'development',
+  env,
+  isProduction: env === 'production',
   port: parsePort(process.env.PORT),
   databaseUrl: process.env.DATABASE_URL || '',
+  corsOrigin: process.env.CORS_ORIGIN || 'http://localhost:5173',
+  jwtSecret: process.env.JWT_SECRET || '',
 });

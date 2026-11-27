@@ -11,6 +11,7 @@ import {
 } from './middleware/error-handler.js';
 import { checkDatabase } from './config/prisma.js';
 import authRouter from './modules/auth/auth.routes.js';
+import restaurantsRouter from './modules/restaurants/restaurants.routes.js';
 
 const app = express();
 
@@ -94,6 +95,7 @@ app.get('/health/database', async function (request, response) {
 
 // API v1 routes
 app.use('/api/v1/auth', authRouter);
+app.use('/api/v1/restaurants', restaurantsRouter);
 
 // Error-handling middleware — must come after all routes
 app.use(malformedJsonHandler);

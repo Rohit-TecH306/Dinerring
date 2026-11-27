@@ -48,6 +48,17 @@ app.use(globalLimiter);
 app.use(express.json({ limit: '100kb' }));
 app.use(cookieParser());
 
+// Root endpoint
+app.get('/', function (request, response) {
+  response.status(200).json({
+    success: true,
+    data: {
+      service: 'dinerring-backend',
+      status: 'ok',
+    },
+  });
+});
+
 // Health-check endpoint
 app.get('/health', function (request, response) {
   response.status(200).json({

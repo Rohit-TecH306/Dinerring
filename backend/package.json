@@ -7,7 +7,8 @@
   "main": "src/server.js",
   "scripts": {
     "dev": "node --experimental-strip-types --watch src/server.js",
-    "start": "node --experimental-strip-types src/server.js"
+    "start": "node --experimental-strip-types src/server.js",
+    "seed": "node --experimental-strip-types prisma/seed.js"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",

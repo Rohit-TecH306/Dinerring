@@ -13,6 +13,7 @@ import { checkDatabase } from './config/prisma.js';
 import authRouter from './modules/auth/auth.routes.js';
 import restaurantsRouter from './modules/restaurants/restaurants.routes.js';
 import staffRouter from './modules/staff/staff.routes.js';
+import { qrRouter, tablesRouter } from './modules/tables/tables.routes.js';
 
 const app = express();
 
@@ -98,6 +99,8 @@ app.get('/health/database', async function (request, response) {
 app.use('/api/v1/auth', authRouter);
 app.use('/api/v1/restaurants', restaurantsRouter);
 app.use('/api/v1/restaurants/:restaurantId/staff', staffRouter);
+app.use('/api/v1/restaurants/:restaurantId/branches/:branchId/tables', tablesRouter);
+app.use('/api/v1/qr', qrRouter);
 
 // Error-handling middleware — must come after all routes
 app.use(malformedJsonHandler);

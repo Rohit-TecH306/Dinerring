@@ -17,6 +17,7 @@ import { qrRouter, tablesRouter } from './modules/tables/tables.routes.js';
 import { guestVisitsRouter, staffVisitsRouter } from './modules/visits/visits.routes.js';
 import { guestMenuRouter, staffMenuRouter } from './modules/menu/menu.routes.js';
 import ordersRouter from './modules/orders/orders.routes.js';
+import kitchenRouter from './modules/kitchen/kitchen.routes.js';
 
 const app = express();
 
@@ -105,6 +106,7 @@ app.use('/api/v1/restaurants/:restaurantId/staff', staffRouter);
 app.use('/api/v1/restaurants/:restaurantId/branches/:branchId/tables', tablesRouter);
 app.use('/api/v1/restaurants/:restaurantId/branches/:branchId', staffVisitsRouter);
 app.use('/api/v1/restaurants/:restaurantId/branches/:branchId/menu', staffMenuRouter);
+app.use('/api/v1/restaurants/:restaurantId/branches/:branchId/kitchen', kitchenRouter);
 app.use('/api/v1/qr', qrRouter);
 app.use('/api/v1/visits', guestVisitsRouter);
 app.use('/api/v1/menu', guestMenuRouter);

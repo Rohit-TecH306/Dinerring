@@ -1,5 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import { getPrismaClient } from '../../config/prisma.js';
+import {
+  emitOrderCancelled,
+  emitOrderCreated,
+} from '../../realtime/socket.js';
 import { AppError } from '../../utils/app-error.js';
 
 function toPaise(decimalValue) {
@@ -141,6 +145,8 @@ export async function createGuestOrder({ guest, items, idempotencyKey }) {
       });
     });
 
+    emitOrderCreated(order);
+
     return { order, deduplicated: false };
   } catch (error) {
     // Handle concurrent duplicate retry race condition on (visitId, idempotencyKey)
@@ -222,7 +228,7 @@ export async function cancelGuestOrder({ guest, orderId, reason }) {
     );
   }
 
-  return prisma.$transaction(async (tx) => {
+  const cancelledOrder = await prisma.$transaction(async (tx) => {
     const updated = await tx.order.updateMany({
       where: {
         id: existing.id,
@@ -260,4 +266,8 @@ export async function cancelGuestOrder({ guest, orderId, reason }) {
       },
     });
   });
+
+  emitOrderCancelled(cancelledOrder);
+
+  return cancelledOrder;
 }

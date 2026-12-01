@@ -1,9 +1,11 @@
+import http from 'node:http';
 import app from './app.js';
 import { config } from './config/env.js';
 import {
   connectDatabase,
   disconnectDatabase,
 } from './config/prisma.js';
+import { initSocketServer } from './realtime/socket.js';
 
 async function startServer() {
   try {
@@ -21,13 +23,16 @@ async function startServer() {
     return;
   }
 
-  // Start the Express application after the database is connected.
-  const server = app.listen(config.port, function () {
+  // Start the HTTP + Socket.IO server after the database is connected.
+  const httpServer = http.createServer(app);
+  initSocketServer(httpServer);
+
+  httpServer.listen(config.port, function () {
     console.log(`http://localhost:${config.port}`);
   });
 
   // Handle startup errors, such as when the port is already in use.
-  server.on('error', function (error) {
+  httpServer.on('error', function (error) {
     console.error('HTTP server error:', error.message);
     process.exitCode = 1;
   });

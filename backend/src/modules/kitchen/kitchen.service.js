@@ -1,4 +1,8 @@
 import { getPrismaClient } from '../../config/prisma.js';
+import {
+  emitOrderCancelled,
+  emitOrderStatusUpdated,
+} from '../../realtime/socket.js';
 import { AppError } from '../../utils/app-error.js';
 
 const TRANSITIONS = {
@@ -111,7 +115,7 @@ export async function transitionOrderStatus({
     );
   }
 
-  return prisma.$transaction(async (tx) => {
+  const updatedOrder = await prisma.$transaction(async (tx) => {
     const updated = await tx.order.updateMany({
       where: {
         id: existing.id,
@@ -154,4 +158,12 @@ export async function transitionOrderStatus({
       },
     });
   });
+
+  if (toStatus === 'CANCELLED') {
+    emitOrderCancelled(updatedOrder);
+  } else {
+    emitOrderStatusUpdated(updatedOrder);
+  }
+
+  return updatedOrder;
 }

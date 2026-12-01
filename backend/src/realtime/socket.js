@@ -178,3 +178,18 @@ export function emitOrderCancelled(order) {
     .to(`visit:${order.visitId}`)
     .emit('order:cancelled', { order });
 }
+
+export function emitServiceRequestCreated(serviceRequest) {
+  if (!io) return;
+  io.to(`branch:${serviceRequest.branchId}:staff`).emit(
+    'service_request:created',
+    { serviceRequest }
+  );
+}
+
+export function emitServiceRequestUpdated(serviceRequest) {
+  if (!io) return;
+  io.to(`branch:${serviceRequest.branchId}:staff`)
+    .to(`visit:${serviceRequest.visitId}`)
+    .emit('service_request:updated', { serviceRequest });
+}

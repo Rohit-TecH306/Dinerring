@@ -18,6 +18,10 @@ import { guestVisitsRouter, staffVisitsRouter } from './modules/visits/visits.ro
 import { guestMenuRouter, staffMenuRouter } from './modules/menu/menu.routes.js';
 import ordersRouter from './modules/orders/orders.routes.js';
 import kitchenRouter from './modules/kitchen/kitchen.routes.js';
+import {
+  guestServiceRequestsRouter,
+  staffServiceRequestsRouter,
+} from './modules/service-requests/service-requests.routes.js';
 
 const app = express();
 
@@ -107,10 +111,15 @@ app.use('/api/v1/restaurants/:restaurantId/branches/:branchId/tables', tablesRou
 app.use('/api/v1/restaurants/:restaurantId/branches/:branchId', staffVisitsRouter);
 app.use('/api/v1/restaurants/:restaurantId/branches/:branchId/menu', staffMenuRouter);
 app.use('/api/v1/restaurants/:restaurantId/branches/:branchId/kitchen', kitchenRouter);
+app.use(
+  '/api/v1/restaurants/:restaurantId/branches/:branchId/service-requests',
+  staffServiceRequestsRouter
+);
 app.use('/api/v1/qr', qrRouter);
 app.use('/api/v1/visits', guestVisitsRouter);
 app.use('/api/v1/menu', guestMenuRouter);
 app.use('/api/v1/orders', ordersRouter);
+app.use('/api/v1/service-requests', guestServiceRequestsRouter);
 
 // Error-handling middleware — must come after all routes
 app.use(malformedJsonHandler);

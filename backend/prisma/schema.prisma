@@ -59,6 +59,21 @@ enum OrderActorType {
   STAFF
 }
 
+enum ServiceRequestType {
+  WATER
+  CUTLERY
+  WAITER_ASSISTANCE
+  MANAGER_ASSISTANCE
+  BILL_REQUEST
+}
+
+enum ServiceRequestStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  CANCELLED
+}
+
 model Restaurant {
   id               String            @id @default(uuid()) @db.Uuid
   name             String            @db.VarChar(200)
@@ -72,6 +87,7 @@ model Restaurant {
   menuCategories   MenuCategory[]
   menuItems        MenuItem[]
   orders           Order[]
+  serviceRequests  ServiceRequest[]
 
   @@map("restaurants")
 }
@@ -94,6 +110,7 @@ model Branch {
   menuCategories   MenuCategory[]
   menuItems        MenuItem[]
   orders           Order[]
+  serviceRequests  ServiceRequest[]
 
   @@unique([restaurantId, name])
   @@index([restaurantId])
@@ -111,8 +128,9 @@ model User {
 
   assignments   StaffAssignment[]
   refreshTokens StaffRefreshToken[]
-  openedVisits  TableVisit[]        @relation("OpenedVisits")
-  closedVisits  TableVisit[]        @relation("ClosedVisits")
+  openedVisits            TableVisit[]        @relation("OpenedVisits")
+  closedVisits            TableVisit[]        @relation("ClosedVisits")
+  assignedServiceRequests ServiceRequest[]    @relation("AssignedServiceRequests")
 
   @@map("users")
 }
@@ -166,8 +184,9 @@ model Table {
 
   restaurant   Restaurant   @relation(fields: [restaurantId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   branch       Branch       @relation(fields: [branchId], references: [id], onDelete: Restrict, onUpdate: Cascade)
-  visits       TableVisit[]
-  orders       Order[]
+  visits          TableVisit[]
+  orders          Order[]
+  serviceRequests ServiceRequest[]
 
   @@unique([branchId, label])
   @@index([restaurantId, branchId])
@@ -191,8 +210,9 @@ model TableVisit {
   table         Table          @relation(fields: [tableId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   openedBy      User           @relation("OpenedVisits", fields: [openedById], references: [id], onDelete: Restrict, onUpdate: Cascade)
   closedBy      User?          @relation("ClosedVisits", fields: [closedById], references: [id], onDelete: Restrict, onUpdate: Cascade)
-  guestSessions GuestSession[]
-  orders        Order[]
+  guestSessions   GuestSession[]
+  orders          Order[]
+  serviceRequests ServiceRequest[]
 
   @@index([restaurantId, branchId])
   @@index([tableId, status])
@@ -313,4 +333,30 @@ model OrderStatusHistory {
 
   @@index([orderId])
   @@map("order_status_history")
+}
+
+model ServiceRequest {
+  id           String               @id @default(uuid()) @db.Uuid
+  restaurantId String               @map("restaurant_id") @db.Uuid
+  branchId     String               @map("branch_id") @db.Uuid
+  tableId      String               @map("table_id") @db.Uuid
+  visitId      String               @map("visit_id") @db.Uuid
+  type         ServiceRequestType
+  status       ServiceRequestStatus @default(OPEN)
+  note         String?              @db.Text
+  assignedToId String?              @map("assigned_to_id") @db.Uuid
+  claimedAt    DateTime?            @map("claimed_at")
+  resolvedAt   DateTime?            @map("resolved_at")
+  createdAt    DateTime             @default(now()) @map("created_at")
+  updatedAt    DateTime             @updatedAt @map("updated_at")
+
+  restaurant   Restaurant           @relation(fields: [restaurantId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  branch       Branch               @relation(fields: [branchId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  table        Table                @relation(fields: [tableId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  visit        TableVisit           @relation(fields: [visitId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  assignedTo   User?                @relation("AssignedServiceRequests", fields: [assignedToId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([restaurantId, branchId, status])
+  @@index([visitId])
+  @@map("service_requests")
 }

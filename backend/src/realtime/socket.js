@@ -64,7 +64,8 @@ export function initSocketServer(httpServer) {
     try {
       const prisma = getPrismaClient();
 
-      // 1. Staff JWT authentication
+      // 1. Sta
+      // ff JWT authentication
       const authHeader = socket.handshake.headers?.authorization;
       const bearerToken =
         authHeader && authHeader.startsWith('Bearer ')

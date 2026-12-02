@@ -4,11 +4,12 @@ import { validate } from '../../middleware/validate.js';
 import {
   initiatePaymentHandler,
   listPaymentsHandler,
-  paymentWebhookHandler,
+  razorpayWebhookHandler,
+  verifyRazorpayCheckoutHandler,
 } from './payments.controller.js';
 import {
   initiatePaymentSchema,
-  paymentWebhookSchema,
+  verifyRazorpayCheckoutSchema,
 } from './payments.schema.js';
 
 export const paymentsRouter = Router();
@@ -19,12 +20,13 @@ paymentsRouter.post(
   validate(initiatePaymentSchema),
   initiatePaymentHandler
 );
+paymentsRouter.post(
+  '/razorpay/verify',
+  validate(verifyRazorpayCheckoutSchema),
+  verifyRazorpayCheckoutHandler
+);
 paymentsRouter.get('/', listPaymentsHandler);
 
-export const paymentWebhookRouter = Router();
+export const razorpayWebhookRouter = Router();
 
-paymentWebhookRouter.post(
-  '/',
-  validate(paymentWebhookSchema),
-  paymentWebhookHandler
-);
+razorpayWebhookRouter.post('/', razorpayWebhookHandler);

@@ -25,7 +25,7 @@ import {
 import billingRouter from './modules/billing/billing.routes.js';
 import {
   paymentsRouter,
-  paymentWebhookRouter,
+  razorpayWebhookRouter,
 } from './modules/payments/payments.routes.js';
 
 const app = express();
@@ -134,7 +134,7 @@ app.use('/api/v1/orders', ordersRouter);
 app.use('/api/v1/service-requests', guestServiceRequestsRouter);
 app.use('/api/v1/billing', billingRouter);
 app.use('/api/v1/payments', paymentsRouter);
-app.use('/api/v1/webhooks/payments', paymentWebhookRouter);
+app.use('/api/v1/webhooks/razorpay', razorpayWebhookRouter);
 
 // Error-handling middleware — must come after all routes
 app.use(malformedJsonHandler);

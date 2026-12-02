@@ -1,22 +1,33 @@
 import {
   initiateGuestPayment,
   listGuestPayments,
-  processPaymentWebhook,
+  processRazorpayWebhook,
+  verifyRazorpayCheckout,
 } from './payments.service.js';
 
 export async function initiatePaymentHandler(request, response) {
-  const { payment, deduplicated } = await initiateGuestPayment({
+  const result = await initiateGuestPayment({
     guest: request.guest,
-    provider: request.body.provider,
-    idempotencyKey: request.body.idempotencyKey,
+    idempotencyKey: request.body?.idempotencyKey,
   });
 
-  return response.status(deduplicated ? 200 : 201).json({
+  return response.status(result.deduplicated ? 200 : 201).json({
     success: true,
-    data: {
-      payment,
-      deduplicated,
-    },
+    data: result,
+  });
+}
+
+export async function verifyRazorpayCheckoutHandler(request, response) {
+  const result = await verifyRazorpayCheckout({
+    guest: request.guest,
+    razorpayOrderId: request.body.razorpay_order_id,
+    razorpayPaymentId: request.body.razorpay_payment_id,
+    razorpaySignature: request.body.razorpay_signature,
+  });
+
+  return response.status(200).json({
+    success: true,
+    data: result,
   });
 }
 
@@ -29,11 +40,14 @@ export async function listPaymentsHandler(request, response) {
   });
 }
 
-export async function paymentWebhookHandler(request, response) {
-  const signatureHeader = request.headers['x-webhook-signature'];
-  const result = await processPaymentWebhook({
+export async function razorpayWebhookHandler(request, response) {
+  const signatureHeader = request.headers['x-razorpay-signature'];
+  const eventIdHeader = request.headers['x-razorpay-event-id'];
+
+  const result = await processRazorpayWebhook({
     rawBody: request.rawBody,
     signatureHeader,
+    eventIdHeader,
     payload: request.body,
   });
 

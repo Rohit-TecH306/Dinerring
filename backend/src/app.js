@@ -22,6 +22,11 @@ import {
   guestServiceRequestsRouter,
   staffServiceRequestsRouter,
 } from './modules/service-requests/service-requests.routes.js';
+import billingRouter from './modules/billing/billing.routes.js';
+import {
+  paymentsRouter,
+  paymentWebhookRouter,
+} from './modules/payments/payments.routes.js';
 
 const app = express();
 
@@ -55,8 +60,15 @@ const globalLimiter = rateLimit({
 
 app.use(globalLimiter);
 
-// Parse incoming JSON request bodies (up to 100kb) and cookies
-app.use(express.json({ limit: '100kb' }));
+// Parse incoming JSON request bodies (up to 100kb) and capture rawBody for webhooks
+app.use(
+  express.json({
+    limit: '100kb',
+    verify: (request, response, buffer) => {
+      request.rawBody = buffer;
+    },
+  })
+);
 app.use(cookieParser());
 
 // Root endpoint
@@ -120,6 +132,9 @@ app.use('/api/v1/visits', guestVisitsRouter);
 app.use('/api/v1/menu', guestMenuRouter);
 app.use('/api/v1/orders', ordersRouter);
 app.use('/api/v1/service-requests', guestServiceRequestsRouter);
+app.use('/api/v1/billing', billingRouter);
+app.use('/api/v1/payments', paymentsRouter);
+app.use('/api/v1/webhooks/payments', paymentWebhookRouter);
 
 // Error-handling middleware — must come after all routes
 app.use(malformedJsonHandler);

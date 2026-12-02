@@ -193,3 +193,10 @@ export function emitServiceRequestUpdated(serviceRequest) {
     .to(`visit:${serviceRequest.visitId}`)
     .emit('service_request:updated', { serviceRequest });
 }
+
+export function emitBillPaid(bill) {
+  if (!io) return;
+  io.to(`branch:${bill.branchId}:staff`)
+    .to(`visit:${bill.visitId}`)
+    .emit('bill:paid', { bill });
+}

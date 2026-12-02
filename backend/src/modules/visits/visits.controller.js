@@ -41,6 +41,7 @@ export async function closeVisit(request, response) {
     branchId,
     visitId,
     closedById: request.auth.userId,
+    actorAssignments: request.auth.assignments,
     reason,
   });
 

@@ -40,7 +40,7 @@ export async function createGuestOrder({ guest, items, idempotencyKey }) {
 
   try {
     const order = await prisma.$transaction(async (tx) => {
-      const [branch, visit] = await Promise.all([
+      const [branch, visit, existingBill] = await Promise.all([
         tx.branch.findUnique({
           where: { id: guest.branchId },
           select: { status: true, orderingPaused: true },
@@ -49,10 +49,25 @@ export async function createGuestOrder({ guest, items, idempotencyKey }) {
           where: { id: guest.visitId },
           select: { status: true },
         }),
+        tx.bill.findUnique({
+          where: { visitId: guest.visitId },
+          select: { status: true },
+        }),
       ]);
 
       if (!visit || visit.status !== 'OPEN') {
         throw new AppError(403, 'VISIT_CLOSED', 'This table visit is closed.');
+      }
+
+      if (
+        existingBill &&
+        (existingBill.status === 'ISSUED' || existingBill.status === 'PAID')
+      ) {
+        throw new AppError(
+          409,
+          'BILL_ALREADY_ISSUED',
+          'Cannot place new orders after the final bill has been issued.'
+        );
       }
 
       if (!branch || branch.status !== 'ACTIVE') {

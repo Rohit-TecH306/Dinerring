@@ -74,6 +74,19 @@ enum ServiceRequestStatus {
   CANCELLED
 }
 
+enum BillStatus {
+  OPEN
+  ISSUED
+  PAID
+  VOID
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+}
+
 model Restaurant {
   id               String            @id @default(uuid()) @db.Uuid
   name             String            @db.VarChar(200)
@@ -88,20 +101,24 @@ model Restaurant {
   menuItems        MenuItem[]
   orders           Order[]
   serviceRequests  ServiceRequest[]
+  bills            Bill[]
+  payments         Payment[]
 
   @@map("restaurants")
 }
 
 model Branch {
-  id               String            @id @default(uuid()) @db.Uuid
-  restaurantId     String            @map("restaurant_id") @db.Uuid
-  name             String            @db.VarChar(200)
-  timezone         String            @db.VarChar(64)
-  address          String?           @db.Text
-  status           BranchStatus      @default(ACTIVE)
-  orderingPaused   Boolean           @default(false) @map("ordering_paused")
-  createdAt        DateTime          @default(now()) @map("created_at")
-  updatedAt        DateTime          @updatedAt @map("updated_at")
+  id                   String            @id @default(uuid()) @db.Uuid
+  restaurantId         String            @map("restaurant_id") @db.Uuid
+  name                 String            @db.VarChar(200)
+  timezone             String            @db.VarChar(64)
+  address              String?           @db.Text
+  status               BranchStatus      @default(ACTIVE)
+  orderingPaused       Boolean           @default(false) @map("ordering_paused")
+  taxRatePercent       Decimal           @default(5.00) @map("tax_rate_percent") @db.Decimal(5, 2)
+  serviceChargePercent Decimal           @default(0.00) @map("service_charge_percent") @db.Decimal(5, 2)
+  createdAt            DateTime          @default(now()) @map("created_at")
+  updatedAt            DateTime          @updatedAt @map("updated_at")
 
   restaurant       Restaurant        @relation(fields: [restaurantId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   staffAssignments StaffAssignment[]
@@ -111,6 +128,8 @@ model Branch {
   menuItems        MenuItem[]
   orders           Order[]
   serviceRequests  ServiceRequest[]
+  bills            Bill[]
+  payments         Payment[]
 
   @@unique([restaurantId, name])
   @@index([restaurantId])
@@ -187,6 +206,7 @@ model Table {
   visits          TableVisit[]
   orders          Order[]
   serviceRequests ServiceRequest[]
+  bills           Bill[]
 
   @@unique([branchId, label])
   @@index([restaurantId, branchId])
@@ -213,6 +233,7 @@ model TableVisit {
   guestSessions   GuestSession[]
   orders          Order[]
   serviceRequests ServiceRequest[]
+  bill            Bill?
 
   @@index([restaurantId, branchId])
   @@index([tableId, status])
@@ -359,4 +380,68 @@ model ServiceRequest {
   @@index([restaurantId, branchId, status])
   @@index([visitId])
   @@map("service_requests")
+}
+
+model Bill {
+  id                   String     @id @default(uuid()) @db.Uuid
+  restaurantId         String     @map("restaurant_id") @db.Uuid
+  branchId             String     @map("branch_id") @db.Uuid
+  tableId              String     @map("table_id") @db.Uuid
+  visitId              String     @unique @map("visit_id") @db.Uuid
+  status               BillStatus @default(ISSUED)
+  subtotalAmount       Decimal    @map("subtotal_amount") @db.Decimal(10, 2)
+  taxRatePercent       Decimal    @map("tax_rate_percent") @db.Decimal(5, 2)
+  taxAmount            Decimal    @map("tax_amount") @db.Decimal(10, 2)
+  serviceChargePercent Decimal    @map("service_charge_percent") @db.Decimal(5, 2)
+  serviceChargeAmount  Decimal    @map("service_charge_amount") @db.Decimal(10, 2)
+  totalAmount          Decimal    @map("total_amount") @db.Decimal(10, 2)
+  issuedAt             DateTime   @default(now()) @map("issued_at")
+  paidAt               DateTime?  @map("paid_at")
+  createdAt            DateTime   @default(now()) @map("created_at")
+  updatedAt            DateTime   @updatedAt @map("updated_at")
+
+  restaurant           Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  branch               Branch     @relation(fields: [branchId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  table                Table      @relation(fields: [tableId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  visit                TableVisit @relation(fields: [visitId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  payments             Payment[]
+
+  @@index([restaurantId, branchId, status])
+  @@map("bills")
+}
+
+model Payment {
+  id                String         @id @default(uuid()) @db.Uuid
+  billId            String         @map("bill_id") @db.Uuid
+  restaurantId      String         @map("restaurant_id") @db.Uuid
+  branchId          String         @map("branch_id") @db.Uuid
+  provider          String         @db.VarChar(50)
+  providerReference String         @unique @map("provider_reference") @db.VarChar(128)
+  amount            Decimal        @db.Decimal(10, 2)
+  status            PaymentStatus  @default(PENDING)
+  idempotencyKey    String         @unique @map("idempotency_key") @db.VarChar(128)
+  createdAt         DateTime       @default(now()) @map("created_at")
+  updatedAt         DateTime       @updatedAt @map("updated_at")
+
+  bill              Bill           @relation(fields: [billId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  restaurant        Restaurant     @relation(fields: [restaurantId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  branch            Branch         @relation(fields: [branchId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  events            PaymentEvent[]
+
+  @@index([billId])
+  @@map("payments")
+}
+
+model PaymentEvent {
+  id              String   @id @default(uuid()) @db.Uuid
+  paymentId       String   @map("payment_id") @db.Uuid
+  providerEventId String   @unique @map("provider_event_id") @db.VarChar(128)
+  eventType       String   @map("event_type") @db.VarChar(100)
+  payload         Json
+  processedAt     DateTime @default(now()) @map("processed_at")
+
+  payment         Payment  @relation(fields: [paymentId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([paymentId])
+  @@map("payment_events")
 }

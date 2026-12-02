@@ -417,6 +417,8 @@ model Payment {
   branchId          String         @map("branch_id") @db.Uuid
   provider          String         @db.VarChar(50)
   providerReference String         @unique @map("provider_reference") @db.VarChar(128)
+  providerPaymentId String?        @unique @map("provider_payment_id") @db.VarChar(128)
+  currency          String         @default("INR") @db.VarChar(10)
   amount            Decimal        @db.Decimal(10, 2)
   status            PaymentStatus  @default(PENDING)
   idempotencyKey    String         @unique @map("idempotency_key") @db.VarChar(128)

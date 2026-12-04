@@ -27,6 +27,7 @@ import {
   paymentsRouter,
   razorpayWebhookRouter,
 } from './modules/payments/payments.routes.js';
+import gamesRouter from './modules/games/games.routes.js';
 
 const app = express();
 
@@ -135,6 +136,7 @@ app.use('/api/v1/service-requests', guestServiceRequestsRouter);
 app.use('/api/v1/billing', billingRouter);
 app.use('/api/v1/payments', paymentsRouter);
 app.use('/api/v1/webhooks/razorpay', razorpayWebhookRouter);
+app.use('/api/v1/games', gamesRouter);
 
 // Error-handling middleware — must come after all routes
 app.use(malformedJsonHandler);

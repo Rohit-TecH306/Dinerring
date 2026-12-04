@@ -152,6 +152,59 @@ export function initSocketServer(httpServer) {
       socket.join(actor.rooms);
     }
 
+    socket.on('game:join_room', async (payload, callback) => {
+      try {
+        if (actor?.type !== 'GUEST' || !actor.visitId) {
+          if (typeof callback === 'function') {
+            callback({ ok: false, error: { code: 'FORBIDDEN', message: 'Guest session required.' } });
+          }
+          return;
+        }
+
+        const roomId = typeof payload?.roomId === 'string' ? payload.roomId.trim() : '';
+        if (!roomId) {
+          if (typeof callback === 'function') {
+            callback({ ok: false, error: { code: 'VALIDATION_ERROR', message: 'roomId is required.' } });
+          }
+          return;
+        }
+
+        const prisma = getPrismaClient();
+        const room = await prisma.gameSession.findFirst({
+          where: { id: roomId, visitId: actor.visitId },
+          select: { id: true, status: true },
+        });
+
+        if (!room) {
+          if (typeof callback === 'function') {
+            callback({ ok: false, error: { code: 'GAME_ROOM_NOT_FOUND', message: 'Game room not found for this table visit.' } });
+          }
+          return;
+        }
+
+        const roomChannel = `game:${room.id}`;
+        await socket.join(roomChannel);
+
+        if (typeof callback === 'function') {
+          callback({ ok: true, data: { roomId: room.id, channel: roomChannel } });
+        }
+      } catch (error) {
+        if (typeof callback === 'function') {
+          callback({ ok: false, error: { code: 'INTERNAL_ERROR', message: 'Unable to join game room.' } });
+        }
+      }
+    });
+
+    socket.on('game:leave_room', async (payload, callback) => {
+      const roomId = typeof payload?.roomId === 'string' ? payload.roomId.trim() : '';
+      if (roomId) {
+        await socket.leave(`game:${roomId}`);
+      }
+      if (typeof callback === 'function') {
+        callback({ ok: true });
+      }
+    });
+
     socket.emit('connected', {
       actorType: actor?.type || null,
       rooms: actor?.rooms || [],
@@ -200,4 +253,14 @@ export function emitBillPaid(bill) {
   io.to(`branch:${bill.branchId}:staff`)
     .to(`visit:${bill.visitId}`)
     .emit('bill:paid', { bill });
+}
+
+export function emitToGameRoom(roomId, eventName, payload) {
+  if (!io) return;
+  io.to(`game:${roomId}`).emit(eventName, payload);
+}
+
+export function emitToVisit(visitId, eventName, payload) {
+  if (!io) return;
+  io.to(`visit:${visitId}`).emit(eventName, payload);
 }
